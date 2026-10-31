@@ -10,10 +10,10 @@
 				"title": "Extract Anything",
 				"enabled": true,
 				"type": "event",
-				"command": "docker run -i --rm --init --name \"xyplug-extract-{{id}}\" ghcr.io/pixlcore/xyplug-extract:v2.0.6",
+				"command": "docker run -i --rm --init --name \"xyplug-extract-{{id}}\" ghcr.io/pixlcore/xyplug-extract:v3.0.0",
 				"script": "",
 				"kill": "parent",
-				"notes": "Extract structured data from any file, using the amazing Kreuzberg library.",
+				"notes": "Extract structured data from any file, using the amazing Xberg library.",
 				"icon": "excavator",
 				"runner": true,
 				"params": [
@@ -21,12 +21,12 @@
 						"id": "config",
 						"title": "Extraction Configuration",
 						"type": "json",
-						"caption": "Customize the Kreuzberg settings for extractions.  See [Kreuzberg Configuration](https://docs.kreuzberg.dev/reference/configuration/#extractionconfig) for details.",
+						"caption": "Customize the Xberg settings for extractions.  See [Xberg Configuration](https://docs.xberg.io/reference/configuration/) for details.  Legacy Kreuzberg settings are converted automatically when the job runs.",
 						"locked": false,
 						"value": { 
 							"ocr": {
 								"backend": "tesseract",
-								"language": "eng",
+								"language": ["eng"],
 								"tesseractConfig": {
 									"psm": 3
 								}

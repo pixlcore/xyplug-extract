@@ -1,11 +1,14 @@
 #!/usr/bin/env node
 
 // Extract anything from any file
-// A xyOps Plugin utilizing the amazing Kreuzberg library
+// A xyOps Plugin utilizing the amazing Xberg library
 // MIT License
 
 import { writeFileSync, globSync } from 'node:fs';
-import { extractFileSync } from '@kreuzberg/node';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { extract, ExtractInputKind } from '@xberg-io/xberg';
+import { migrateConfig } from './lib/config.js';
 
 // read job data from stdin
 const chunks = [];
@@ -14,13 +17,17 @@ let job = JSON.parse( chunks.join('') );
 let params = job.params || {};
 let config = params.config || {
 	ocr: {
-        backend: 'tesseract',
-        language: 'eng',
-        tesseractConfig: {
-            psm: 3
-        }
-    }
+		backend: 'tesseract',
+		language: ['eng'],
+		tesseractConfig: {
+			psm: 3
+		}
+	}
 };
+
+// Silently upgrade legacy settings in place before handing them to Xberg.
+// Saved Plugin parameters may still contain Kreuzberg settings for years to come.
+migrateConfig(config);
 
 // set the cwd to the job's temp dir, as xyrun doesn't do it for us
 process.chdir( job.cwd );
@@ -61,11 +68,26 @@ let num_files = job.input.files.length;
 let num_errors = 0;
 console.log(`Starting processing on ${num_files} files...`);
 
-job.input.files.forEach( function(file, idx) {
+// Await each extraction in order so progress and per-file error handling stay unchanged.
+for (const [idx, file] of job.input.files.entries()) {
 	console.log("Processing file: " + file.filename);
 	let result = {};
 	try {
-		result = extractFileSync( file.filename, null, config );
+		// Explicit file URLs keep input filenames local, even if they contain URI-like text.
+		const response = await extract({
+			kind: ExtractInputKind.Uri,
+			uri: pathToFileURL( resolve(file.filename) ).href
+		}, config);
+		
+		// Unwrap Xberg's envelope while retaining one xyOps extraction per input file.
+		// Never report a returned error as success or silently discard extra documents.
+		if (response.errors?.length) {
+			throw new Error( response.errors.map(err => err.message).join('; ') );
+		}
+		if (response.results?.length !== 1) {
+			throw new Error(`Expected one extracted document, received ${response.results?.length || 0}.`);
+		}
+		result = response.results[0];
 	}
 	catch (err) {
 		console.log('' + err);
@@ -89,7 +111,7 @@ job.input.files.forEach( function(file, idx) {
 	
 	// update job progress
 	console.log( JSON.stringify({ xy: 1, progress: (idx + 1) / num_files }) );
-} );
+}
 
 console.log(`Processing complete.`);
 

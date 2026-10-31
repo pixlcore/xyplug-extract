@@ -1,9 +1,9 @@
 {
 	"name": "xyplug-extract",
 	"type": "module",
-	"version": "2.0.6",
+	"version": "3.0.0",
 	"private": true,
-	"description": "Extract structured data out of any file, using the amazing Kreuzberg library.",
+	"description": "Extract structured data out of any file, using the amazing Xberg library.",
 	"author": "Joseph Huckaby <jhuckaby@pixlcore.com>",
 	"homepage": "https://github.com/pixlcore/xyplug-extract",
 	"license": "MIT",
@@ -19,10 +19,13 @@
 	},
 	"keywords": [
 		"xyops",
-		"kreuzberg",
+		"xberg",
 		"extract"
 	],
+	"scripts": {
+		"test": "node --test"
+	},
 	"dependencies": {
-		"@kreuzberg/node": "^4.0.0"
+		"@xberg-io/xberg": "^1.3.10"
 	}
 }

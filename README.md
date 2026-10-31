@@ -3,7 +3,7 @@
 
 A versatile data extraction plugin for the [xyOps Workflow Automation System](https://xyops.io).
 
-This Plugin uses the amazing open-source [Kreuzberg](https://kreuzberg.dev/) library to perform structured data extractions on files.  It can pull text and markdown out of PDFs, Word Docs or Powerpoint slides, cell grids or CSV out of Excel spreadsheets, perform OCR inside images to extract text, you name it!
+This Plugin uses the amazing open-source [Xberg](https://xberg.io/) library to perform structured data extractions on files.  It can pull text and markdown out of PDFs, Word Docs or Powerpoint slides, cell grids or CSV out of Excel spreadsheets, perform OCR inside images to extract text, you name it!
 
 To use this Plugin in your workflows, it requires one or more files as inputs.  Once the data is extracted, it is returned as job output data (which is passed to subsequent jobs in linked chains and workflows).
 
@@ -19,12 +19,12 @@ This Plugin can extract structured data from **many** different formats, includi
 
 | Format | Extensions | MIME Type | Extraction Method | OCR Support | Special Features |
 |--------|-----------|-----------|-------------------|-------------|------------------|
-| PDF | `.pdf` | `application/pdf` | Native Rust (pdfium-render) | Yes | Metadata extraction, image extraction, text layer detection |
+| PDF | `.pdf` | `application/pdf` | Native Rust | Yes | Metadata extraction, image extraction, text layer detection |
 | Excel | `.xlsx`, `.xlsm`, `.xlsb`, `.xls`, `.xlam`, `.xla`, `.ods` | Various Excel MIME types | Native Rust (calamine) | No | Multi-sheet support, formula preservation |
 | PowerPoint | `.pptx`, `.pptm`, `.ppsx` | `application/vnd.openxmlformats-officedocument.presentationml.presentation` | Native Rust (roxmltree) | Yes (for embedded images) | Slide extraction, image OCR, table detection |
 | Word (Modern) | `.docx` | `application/vnd.openxmlformats-officedocument.wordprocessingml.document` | Native Rust | No | Preserves formatting, extracts metadata |
-| Word (Legacy) | `.doc` | `application/msword` | LibreOffice conversion | No | Converts to DOCX then extracts |
-| PowerPoint (Legacy) | `.ppt` | `application/vnd.ms-powerpoint` | LibreOffice conversion | No | Converts to PPTX then extracts |
+| Word (Legacy) | `.doc` | `application/msword` | Native Rust | No | Legacy Word text extraction |
+| PowerPoint (Legacy) | `.ppt` | `application/vnd.ms-powerpoint` | Native Rust | No | Legacy PowerPoint text extraction |
 | OpenDocument Text | `.odt` | `application/vnd.oasis.opendocument.text` | Native Rust | No | Full OpenDocument support |
 | OpenDocument Spreadsheet | `.ods` | `application/vnd.oasis.opendocument.spreadsheet` | Native Rust (calamine) | No | Multi-sheet support |
 
@@ -117,59 +117,37 @@ All image formats support OCR when configured with `ocr` parameter in `Extractio
 | POD | `text/x-pod` | Native (pod-parser) | Perl documentation format |
 | DokuWiki | `text/x-dokuwiki` | Native (dokuwiki-parser) | Wiki markup format |
 
-See [Kreuzberg Format Support](https://docs.kreuzberg.dev/reference/formats/) for more details.
+See [Xberg Format Support](https://docs.xberg.io/reference/formats/) for more details.
 
 ## Output Format
 
-Your extracted file data will be in the job output data, which can then be used in linked jobs or attached workflow nodes.  The output format looks like this:
+Your extracted file data will be in the job output data, which can then be used in linked jobs or attached workflow nodes.  The plugin unwraps Xberg's result envelope and adds the input filename.  Here is an abbreviated PDF example:
 
 ```json
 {
 	"filename": "document.pdf",
-	"content": "Denny Gunawan\n221 Queen St\nMelbourne VIC 3000\n123 Somewhere St, Melbourne VIC 3000 $39.60\n(03) 1234 5678\nInvoice Number: #20130304\nOrganic Items Price/kg Quantity(kg) Subtotal\nApple $5.00 1 $5.00\nOrange $1.99 2 $3.98\nWatermelon $1.69 3 $5.07\nMango $9.56 2 $19.12\nPeach $2.99 1 $2.99\nSubtotal $36.00\nGST (10%) $3.60\n* Lorem ipsum dolor sit amet, consectetur adipiscing elit. Aliquam sodales Total $39.60\ndapibus fermentum. Nunc adipiscing, magna sed scelerisque cursus, erat\nlectus dapibus urna, sed facilisis leo dui et ipsum.",
+	"content": "123 Somewhere St, Melbourne VIC 3000\n\n(03) 1234 5678\n\nInvoice Number: #20130304\n...",
 	"mimeType": "application/pdf",
 	"metadata": {
-		"format_type": "pdf",
-		"height": 842,
-		"is_encrypted": false,
-		"page_count": 1,
-		"pdf_version": "1.5",
-		"producer": "Prince 16 (www.princexml.com)",
-		"quality_score": 1,
 		"title": "Sunny Farm Invoice Sample",
-		"width": 595
+		"format": {
+			"formatType": "pdf",
+			"pdfVersion": "1.5",
+			"producer": "Prince 16 (www.princexml.com)",
+			"isEncrypted": false,
+			"width": 595,
+			"height": 842,
+			"pageCount": 1
+		},
+		"outputFormat": "plain",
+		"ocrUsed": false
 	},
-	"tables": [
-		{
-			"cells": [
-				[ "Denny Gunawan" ],
-				[ "221 Queen St" ],
-				[ "Melbourne VIC 3000" ],
-				[ "123 Somewhere St, Melbourne VIC 3000 $39.60" ],
-				[ "(03) 1234 5678" ],
-				[ "Invoice Number: #20130304" ],
-				[ "Organic Items Price/kg Quantity(kg) Subtotal" ],
-				[ "Apple $5.00 1 $5.00" ],
-				[ "Orange $1.99 2 $3.98" ],
-				[ "Watermelon $1.69 3 $5.07" ],
-				[ "Mango $9.56 2 $19.12" ],
-				[ "Peach $2.99 1 $2.99" ],
-				[ "Subtotal $36.00" ],
-				[ "GST (10%) $3.60" ],
-				[ "* Lorem ipsum dolor sit amet, consectetur adipiscing elit. Aliquam sodales Total $39.60" ],
-				[ "dapibus fermentum. Nunc adipiscing, magna sed scelerisque cursus, erat" ],
-				[ "lectus dapibus urna, sed facilisis leo dui et ipsum." ]
-			],
-			"markdown": "| Denny Gunawan |\n| --- |\n| 221 Queen St |\n| Melbourne VIC 3000 |\n| 123 Somewhere St, Melbourne VIC 3000 $39.60 |\n| (03) 1234 5678 |\n| Invoice Number: #20130304 |\n| Organic Items Price/kg Quantity(kg) Subtotal |\n| Apple $5.00 1 $5.00 |\n| Orange $1.99 2 $3.98 |\n| Watermelon $1.69 3 $5.07 |\n| Mango $9.56 2 $19.12 |\n| Peach $2.99 1 $2.99 |\n| Subtotal $36.00 |\n| GST (10%) $3.60 |\n| * Lorem ipsum dolor sit amet, consectetur adipiscing elit. Aliquam sodales Total $39.60 |\n| dapibus fermentum. Nunc adipiscing, magna sed scelerisque cursus, erat |\n| lectus dapibus urna, sed facilisis leo dui et ipsum. |\n",
-			"pageNumber": 1
-		}
-	],
-	"detectedLanguages": null,
-	"chunks": null,
-	"images": null,
-	"pages": null
+	"extractionMethod": "native",
+	"tables": []
 }
 ```
+
+Additional fields depend on the input and extraction settings.  Optional fields may be omitted.  See [Xberg's Node.js API](https://docs.xberg.io/reference/api-typescript/) for the full result types.
 
 When batch mode is enabled, or when multiple files are provided, each file's extractions are pushed onto an `extractions` array.  Example:
 
@@ -190,13 +168,55 @@ When batch mode is enabled, or when multiple files are provided, each file's ext
 
 If you also check the "Attach Files" checkbox in the plugin parameters, this will attach all text output as files when the job completes.
 
+## Upgrading to Version 3
+
+Version 3 uses Xberg, the successor to Kreuzberg.  To use the new release, update the image tag in your installed Plugin command to `ghcr.io/pixlcore/xyplug-extract:v3.0.0`.  Your existing extraction configuration can stay in place: the plugin silently upgrades the applicable legacy settings in the job's configuration object every time it runs.  It does not rewrite the saved Plugin or event in xyOps.
+
+The runtime conversions include:
+
+| Legacy setting | Runtime conversion |
+|----------------|--------------------|
+| `ocr.language: "eng"` or `"eng+fra"` | `ocr.language: ["eng"]` or `["eng", "fra"]` |
+| `ocr.tesseractConfig.language` as a string | An array of language codes |
+| Boolean `ocr.tesseractConfig.thresholdingMethod` | `false` becomes `0`; `true` becomes `1` |
+| `chunking.maxChars` or `chunking.chunkSize` | `chunking.maxCharacters` |
+| `chunking.maxOverlap` or `chunking.chunkOverlap` | `chunking.overlap` |
+| `chunking.enabled: false` | Removes the runtime chunking block to keep chunking disabled |
+| `chunking.sizingType`, `sizingModel`, `sizingCacheDir` | A `chunking.sizing` object with `type`, `model`, and `cacheDir` |
+| Embedding selectors using `modelType` and `value` | Xberg's `type` plus `name`, `modelId`, or `llm.model` |
+| `keywords.ngramRange: [1, 3]` | `keywords.ngramRange: { "min": 1, "max": 3 }` |
+| `layout.preset: "fast"` or `"accurate"` | `layout.strategy: "always"`, using Xberg's current layout model |
+
+Explicit Xberg settings take precedence over legacy aliases.  Conversions are limited to the settings above; removed engines or features without an equivalent are not recreated.  Advanced OCR, layout, tokenizer, and embedding configurations may require additional models or runtime libraries.  The supplied image includes English Tesseract language data for the default OCR settings.
+
+For new configurations, use Xberg's supported format directly.  The default is:
+
+```json
+{
+	"ocr": {
+		"backend": "tesseract",
+		"language": ["eng"],
+		"tesseractConfig": {
+			"psm": 3
+		}
+	}
+}
+```
+
+The xyOps output wrapper is unchanged: one file returns a single extraction unless Batch Mode is enabled, and multiple files return an `extractions` array.  Attachments, progress updates, and per-file error handling are preserved.  If some input files fail, their entries contain an `error` and the job succeeds when at least one file succeeds.  If every file fails, the job fails.
+
+Xberg's document output can differ from Kreuzberg's.  Text ordering and table detection may change, and format metadata is now nested under `metadata.format`.  For example, workflows reading `metadata.pageCount` should read `metadata.format.pageCount` instead.  Review custom settings against the [Xberg configuration reference](https://docs.xberg.io/reference/configuration/) and [migration guide](https://docs.xberg.io/migration/from-kreuzberg-v4/).
+
 ## Local Testing
 
-Use this sample JSON to pass a local file into the Plugin (the file should be in the current directory):
+Use Node.js 24 for local testing, matching the Docker image.  Install dependencies with `npm install`, then run `npm test` for the configuration compatibility and plugin integration checks.
+
+Use this sample JSON to pass a local file into the Plugin.  Set `cwd` to the directory containing the input file:
 
 ```json
 {
 	"xy": 1,
+	"cwd": "/path/to/your/files",
 	"input": {
 		"files": [
 			{ "filename": "document.pdf" }
@@ -208,7 +228,7 @@ Use this sample JSON to pass a local file into the Plugin (the file should be in
 Example pipe command:
 
 ```sh
-echo '{ "xy":1, "input":{ "files":[ { "filename": "document.pdf" } ] } }' | node index.js
+node -e 'console.log(JSON.stringify({ xy: 1, cwd: process.cwd(), input: { files: [{ filename: "document.pdf" }] } }))' | node index.js
 ```
 
 ## License
